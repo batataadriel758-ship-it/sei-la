@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Jogo da Velha — Estiloso & Avançado</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#7c3aed; --muted:#9aa4b2; --glass: rgba(255,255,255,0.04);
+      --glass-2: rgba(255,255,255,0.02);
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(160deg,#071226 0%, #071733 50%, #081226 100%);color:#e6eef6}
+    .app{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+    .panel{width:980px;max-width:98%;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:18px;padding:22px;box-shadow:0 8px 30px rgba(2,6,23,0.7);display:grid;grid-template-columns:360px 1fr;gap:18px}
+    .left{padding:12px}
+    .logo{display:flex;gap:12px;align-items:center}
+    .logo svg{width:56px;height:56px}
+    h1{margin:0;font-size:20px}
+    p.lead{color:var(--muted);margin-top:8px}
+    .card{background:var(--card);border-radius:12px;padding:14px;margin-top:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+    .controls{display:flex;flex-direction:column;gap:10px}
+    .row{display:flex;gap:10px}
+    select,input[type=range]{width:100%}
+    .btn{background:linear-gradient(90deg,var(--accent),#4f46e5);padding:10px 12px;border-radius:10px;color:white;border:0;cursor:pointer;font-weight:600}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .board-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px}
+    .board{width:420px;height:420px;max-width:86vw;max-height:86vw;background:var(--glass);border-radius:18px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:12px;padding:12px;box-shadow:0 6px 30px rgba(2,6,23,0.6)}
+    .cell{background:var(--glass-2);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:64px;cursor:pointer;user-select:none;position:relative;overflow:hidden}
+    .cell:hover{transform:translateY(-4px)}
+    .info{margin-top:12px;color:var(--muted);display:flex;gap:12px;align-items:center}
+    .history{max-height:220px;overflow:auto;padding:8px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:8px}
+    .settings{display:flex;flex-direction:column;gap:8px}
+    .footer{margin-top:10px;color:var(--muted);font-size:13px}
+    .line{height:6px;background:linear-gradient(90deg,transparent 0,var(--accent) 40%,transparent 100%);border-radius:999px;margin:8px 0}
+    .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.6);backdrop-filter:blur(6px)}
+    .modal{width:720px;max-width:95%;background:linear-gradient(180deg,#071226,#081733);border-radius:12px;padding:18px}
+    .hidden{display:none}
+    .big-x,.big-o{font-weight:800;font-size:40px}
+    .winline{position:absolute;background:linear-gradient(90deg,#ffd166,#ff6b6b);height:6px;border-radius:6px;pointer-events:none;transform-origin:center}
+    footer small{color:var(--muted)}
+    @media (max-width:880px){.panel{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="panel" role="application" aria-label="Jogo da Velha estiloso">
+      <div class="left">
+        <div class="logo">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="12" fill="#0b1220"/><path d="M20 18h24v4H20z" fill="#7c3aed" opacity="0.9"/><path d="M22 28h20v4H22z" fill="#4f46e5" opacity="0.9"/></svg>
+          <div>
+            <h1>Jogo da Velha — Estiloso & Avançado</h1>
+            <p class="lead">Modo: <span id="modeLabel">2 Jogadores</span> · Nível: <span id="levelLabel">Difícil</span></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>História curta</strong>
+          <p class="lead" style="margin-top:8px;">Bem-vindo(a) à Academia dos Marccianos — uma escola onde X e O treinam para decidir o destino do universo... com muito estilo.</p>
+          <div class="line" aria-hidden></div>
+          <div class="controls">
+            <div class="row">
+              <select id="modeSelect" title="Modo de jogo">
+                <option value="pvp">2 Jogadores (local)</option>
+                <option value="pvc">Vs CPU</option>
+              </select>
+              <select id="levelSelect" title="Nível de dificuldade">
+                <option value="easy">Fácil</option>
+                <option value="normal">Normal</option>
+                <option value="hard" selected>Difícil</option>
+              </select>
+            </div>
+            <div class="row">
+              <button class="btn" id="newBtn">Novo Jogo</button>
+              <button class="btn ghost" id="rulesBtn">Regras & História</button>
+            </div>
+            <div class="row">
+              <button class="btn ghost" id="soundToggle">Sons: ON</button>
+              <button class="btn" id="downloadBtn">Download (HTML)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card settings">
+          <strong>Configurações</strong>
+          <label style="color:var(--muted);font-size:13px;margin-top:8px">Tema</label>
+          <div class="row"><button class="btn ghost" id="themeBtn">Alternar Tema</button></div>
+          <label style="color:var(--muted);font-size:13px">Tamanho do som</label>
+          <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6">
+          <div class="footer"><small>Dica: pressione R para reiniciar rápido. Boa sorte!</small></div>
+        </div>
+
+      </div>
+
+      <div class="board-wrap">
+        <div style="display:flex;gap:14px;align-items:center;width:100%;justify-content:center">
+          <div style="text-align:center">
+            <div style="font-size:12px;color:var(--muted)">Jogador atual</div>
+            <div id="current" class="big-x">X</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div class="card" style="padding:10px;text-align:center">
+              <div style="font-weight:700">Placar</div>
+              <div style="display:flex;gap:12px;justify-content:center;margin-top:8px">
+                <div>X: <span id="scoreX">0</span></div>
+                <div>O: <span id="scoreO">0</span></div>
+                <div>Emp: <span id="scoreT">0</span></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn ghost" id="undoBtn">Desfazer</button>
+              <button class="btn ghost" id="replayBtn">Repetir Jogada</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="board" class="board" role="grid" aria-label="Tabuleiro do Jogo da Velha">
+          <!-- 9 células geradas por JS -->
+        </div>
+
+        <div class="info">
+          <div id="message">Clique em uma célula para jogar.</div>
+          <div style="margin-left:auto"><button class="btn" id="shareBtn">Compartilhar estado</button></div>
+        </div>
+
+        <div class="card" style="width:100%;margin-top:14px">
+          <strong>Histórico de partidas (local)</strong>
+          <div id="history" class="history"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal regras -->
+  <div id="modal" class="overlay hidden" aria-hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <h2>Regras & História</h2>
+      <p style="color:var(--muted)">Regras tradicionais do jogo da velha: alinhe 3 símbolos (horizontal, vertical ou diagonal) para vencer. Se todas as 9 casas forem preenchidas sem vencedor, é empate.</p>
+      <p style="margin-top:8px">Modo Vs CPU usa minimax (nível Difícil) — a máquina joga de forma ótima; Nível Normal tem aleatoriedade; Fácil favorece o jogador.</p>
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+        <button class="btn ghost" id="closeModal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer style="position:fixed;left:12px;bottom:12px;color:var(--muted)"><small>Feito com carinho — toque para ouvir efeitos sonoros.</small></footer>
+
+  <script>
+  // --- APP STATE ---
+  const boardEl = document.getElementById('board');
+  const currentEl = document.getElementById('current');
+  const messageEl = document.getElementById('message');
+  const historyEl = document.getElementById('history');
+  const modeSelect = document.getElementById('modeSelect');
+  const levelSelect = document.getElementById('levelSelect');
+  const modeLabel = document.getElementById('modeLabel');
+  const levelLabel = document.getElementById('levelLabel');
+  const scoreX = document.getElementById('scoreX');
+  const scoreO = document.getElementById('scoreO');
+  const scoreT = document.getElementById('scoreT');
+
+  let state = {
+    cells: Array(9).fill(null),
+    turn: 'X',
+    running: true,
+    history: [],
+    scores: {X:0,O:0,T:0},
+    sound: true,
+    vol: 0.6,
+    undoStack: []
+  };
+
+  // --- SOUNDS via WebAudio ---
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playTone(freq, duration=0.08, type='sine'){ if(!state.sound) return; const o=audioCtx.createOscillator(); const g=audioCtx.createGain(); o.type=type; o.frequency.value=freq; g.gain.value = state.vol; o.connect(g); g.connect(audioCtx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration); setTimeout(()=>{try{o.stop()}catch(e){}}, duration*1000+20); }
+  function clickSound(){ playTone(880,0.06,'square'); }
+  function winSound(){ playTone(520,0.12,'sawtooth'); setTimeout(()=>playTone(660,0.12,'sine'),120); }
+  function tieSound(){ playTone(320,0.12,'sine'); }
+
+  // --- UI setup ---
+  function createBoard(){ boardEl.innerHTML=''; for(let i=0;i<9;i++){ const c = document.createElement('div'); c.className='cell'; c.dataset.index = i; c.setAttribute('role','button'); c.tabIndex = 0; c.addEventListener('click',onCellClick); c.addEventListener('keydown', (ev)=>{ if(ev.key==='Enter' || ev.key===' ') { ev.preventDefault(); onCellClick({currentTarget:c}); } }); boardEl.appendChild(c); }}
+  createBoard();
+
+  function render(){ // update cells
+    document.querySelectorAll('.cell').forEach((el)=>{
+      const i = +el.dataset.index; const val = state.cells[i]; el.innerHTML = val ? (val==='X' ? '<span style="color:#ffdede;font-weight:800">✕</span>' : '<span style="color:#d6f4ff;font-weight:800">◯</span>') : '';
+      el.style.opacity = val ? '1' : '0.98';
+    });
+    currentEl.textContent = state.turn;
+    modeLabel.textContent = modeSelect.options[modeSelect.selectedIndex].text;
+    levelLabel.textContent = levelSelect.options[levelSelect.selectedIndex].text;
+  }
+
+  function checkWinner(cells){
+    const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    for(const [a,b,c] of lines){ if(cells[a] && cells[a]===cells[b] && cells[a]===cells[c]) return {winner:cells[a],line:[a,b,c]}; }
+    if(cells.every(Boolean)) return {winner:null};
+    return null;
+  }
+
+  function highlightLine(line){ // draw winline
+    const a = document.querySelector(`[data-index="${line[0]}"]`);
+    const c = document.querySelector(`[data-index="${line[2]}"]`);
+    if(!a || !c) return;
+    const rectA = a.getBoundingClientRect(); const rectC = c.getBoundingClientRect();
+    const parentRect = boardEl.getBoundingClientRect();
+    const x1 = rectA.left + rectA.width/2 - parentRect.left; const y1 = rectA.top + rectA.height/2 - parentRect.top;
+    const x2 = rectC.left + rectC.width/2 - parentRect.left; const y2 = rectC.top + rectC.height/2 - parentRect.top;
+    const lineEl = document.createElement('div'); lineEl.className='winline'; document.body.appendChild(lineEl);
+    const dx = x2-x1; const dy = y2-y1; const len = Math.hypot(dx,dy);
+    lineEl.style.width = len + 'px'; lineEl.style.left = (parentRect.left + x1 + dx/2 - len/2) + 'px'; lineEl.style.top = (parentRect.top + y1 + dy/2 - 3) + 'px';
+    lineEl.style.transform = `rotate(${Math.atan2(dy,dx)}rad)`;
+    setTimeout(()=>lineEl.remove(),2500);
+  }
+
+  function makeMove(i, player, record=true){ if(!state.running) return false; if(typeof i==='undefined' || state.cells[i]) return false; state.cells[i]=player; if(record) state.undoStack.push(i); clickSound(); state.history.push({move:i,player,board:state.cells.slice()}); const res = checkWinner(state.cells);
+    if(res){ state.running=false; if(res.winner){ messageEl.textContent = `${res.winner} venceu!`; winSound(); state.scores[res.winner]++; highlightLine(res.line); } else { messageEl.textContent = `Empate!`; tieSound(); state.scores.T++; }
+      updateScores(); appendHistory(res); } else { state.turn = (player==='X') ? 'O' : 'X'; messageEl.textContent = `Vez de ${state.turn}`; if(modeSelect.value==='pvc' && state.turn==='O'){ setTimeout(()=>{ if(state.running) cpuPlay(); }, 350); } }
+    render(); return true; }
+
+  function cpuPlay(){ const level = levelSelect.value; let i;
+    const empt = state.cells.map((v,idx)=>v?null:idx).filter(v=>v!==null);
+    if(empt.length===0) return;
+    if(level==='easy'){ // prefer center then random
+      if(!state.cells[4]) { i=4; }
+      else { i = empt[Math.floor(Math.random()*empt.length)]; }
+    } else if(level==='normal'){
+      // 50% optimal, 50% random
+      if(Math.random()<0.5) { const m = minimaxMove(state.cells,'O'); i = (m && typeof m.index!=='undefined')?m.index:empt[Math.floor(Math.random()*empt.length)]; }
+      else { i = empt[Math.floor(Math.random()*empt.length)]; }
+    } else { const m = minimaxMove(state.cells,'O'); i = (m && typeof m.index!=='undefined')?m.index:empt[Math.floor(Math.random()*empt.length)]; }
+    if(typeof i!=='undefined') makeMove(i,'O'); }
+
+  // Minimax
+  function minimaxMove(cells, player){ const avail = cells.map((v,i)=>v?null:i).filter(v=>v!==null);
+    const huPlayer='X', aiPlayer='O';
+    function mm(board, current){ const r = checkWinner(board); if(r){ if(r.winner===aiPlayer) return {score:10}; if(r.winner===huPlayer) return {score:-10}; return {score:0}; }
+      const moves = [];
+      for(const idx of board.map((v,i)=>v?null:i).filter(v=>v!==null)){
+        const move={index:idx}; board[idx]=current;
+        const result = mm(board, current===aiPlayer?huPlayer:aiPlayer);
+        move.score = result.score; board[idx]=null; moves.push(move);
+      }
+      let bestMove;
+      if(current===aiPlayer){ let best=-Infinity; for(const m of moves) if(m.score>best){best=m.score;bestMove=m;} }
+      else { let best=Infinity; for(const m of moves) if(m.score<best){best=m.score;bestMove=m;} }
+      return bestMove;
+    }
+    const copy = cells.slice(); const m = mm(copy, player); return m || {index:avail[Math.floor(Math.random()*avail.length)],score:0}; }
+
+  // --- Controls ---
+  document.getElementById('newBtn').addEventListener('click',()=>{ resetBoard(); });
+  document.getElementById('rulesBtn').addEventListener('click',()=>{ openModal(); });
+  document.getElementById('closeModal').addEventListener('click',()=>{ closeModal(); });
+  document.getElementById('soundToggle').addEventListener('click',()=>{ state.sound=!state.sound; document.getElementById('soundToggle').textContent = 'Sons: ' + (state.sound? 'ON':'OFF'); });
+  document.getElementById('vol').addEventListener('input',(e)=>{ state.vol = +e.target.value; });
+  document.getElementById('undoBtn').addEventListener('click',()=>{ undo(); });
+  document.getElementById('replayBtn').addEventListener('click',()=>{ replayLast(); });
+  document.getElementById('downloadBtn').addEventListener('click',()=>{ downloadSelf(); });
+  document.getElementById('shareBtn').addEventListener('click',()=>{ try{ navigator.clipboard.writeText(serializeState()); alert('Estado copiado para a área de transferência — cole em outro dispositivo.'); }catch(e){ alert('Não foi possível copiar automaticamente. Selecione manualmente o texto: '+serializeState()); } });
+  document.getElementById('themeBtn').addEventListener('click',()=>{ document.body.classList.toggle('alt'); });
+  modeSelect.addEventListener('change',()=>{ render(); });
+
+  function onCellClick(e){ const i = +e.currentTarget.dataset.index; if(!state.running) { messageEl.textContent = 'Jogo parado. Clique Novo Jogo.'; return; } if(state.cells[i]){ messageEl.textContent = 'Casa ocupada!'; return; } if(modeSelect.value==='pvc' && state.turn==='O'){ messageEl.textContent = 'Aguarde a CPU.'; return; } makeMove(i, state.turn); }
+
+  // Undo last move
+  function undo(){ if(state.undoStack.length===0) return; const last = state.undoStack.pop(); state.cells[last]=null; state.turn = state.turn==='X' ? 'O' : 'X'; state.running=true; render(); }
+  function replayLast(){ if(state.history.length===0) return; const lastBoard = state.history[state.history.length-1].board; state.cells = lastBoard.slice(); render(); }
+
+  function updateScores(){ scoreX.textContent = state.scores.X; scoreO.textContent = state.scores.O; scoreT.textContent = state.scores.T; }
+
+  function appendHistory(result){ const node = document.createElement('div'); const time = new Date().toLocaleTimeString(); node.style.padding = '6px'; node.textContent = `[${time}] ${result.winner ? result.winner + ' venceu' : 'Empate'}`; historyEl.prepend(node); }
+
+  function resetBoard(){ state.cells = Array(9).fill(null); state.turn = 'X'; state.running = true; state.undoStack = []; state.history = []; messageEl.textContent = 'Novo jogo — boa sorte!'; render(); }
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown',(e)=>{ if(e.key.toLowerCase()==='r'){ resetBoard(); } if(e.key==='z' && (e.ctrlKey || e.metaKey)){ undo(); } });
+
+  // Modal
+  function openModal(){ document.getElementById('modal').classList.remove('hidden'); document.getElementById('modal').setAttribute('aria-hidden','false'); }
+  function closeModal(){ document.getElementById('modal').classList.add('hidden'); document.getElementById('modal').setAttribute('aria-hidden','true'); }
+
+  // Share / serialize
+  function serializeState(){ return JSON.stringify({cells:state.cells,turn:state.turn,scores:state.scores}); }
+
+  // Download self
+  function downloadSelf(){ const html = '<!doctype html>\n' + document.documentElement.outerHTML; const blob = new Blob([html],{type:'text/html'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='jogo-da-velha-avancado.html'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+
+  // init
+  resetBoard(); render(); updateScores();
+
+  // small easter egg: animate background sound when first click
+  document.body.addEventListener('click',function unlock(){ try{ audioCtx.resume(); }catch(e){} document.body.removeEventListener('click',unlock); });
+  </script>
+</body>
+</html>
